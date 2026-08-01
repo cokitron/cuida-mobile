@@ -70,6 +70,19 @@ flutter build apk --debug             # Android build smoke
 flutter build web                     # web build smoke
 ```
 
+## Local gates (install once per clone)
+
+```bash
+git config core.hooksPath .githooks   # pre-commit: format + analyze + test + secrets scan
+```
+
+The pre-commit hook is the mechanical gate: it blocks commits with unformatted Dart,
+analyzer/lint issues, failing tests, or staged secrets (`.env`, Firebase config,
+key blobs). `git commit --no-verify` bypasses it — that means shipping unverified
+code; don't. There is no CI workflow yet (no remote); the hook + the gauntlet are
+the only enforcement. A GitHub Actions CI file is the upgrade path once the repo
+has a remote.
+
 ## Engineering discipline
 
 This repo uses an opencode agent system under [`.opencode/`](./.opencode/README.md)

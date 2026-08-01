@@ -50,3 +50,7 @@ app.*.map.json
 google-services.json
 GoogleService-Info.plist
 !*.env.example
+
+# Runtime secrets (opencode.json holds API keys locally; never tracked)
+opencode.json
+logs/

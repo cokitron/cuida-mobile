@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Cuida+ pre-commit gate — the mechanical "did we break something" check.
+#  1. dart format on staged Dart files
+#  2. flutter analyze (types + lints, project-wide)
+#  3. flutter test (the whole suite — the behavior gate)
+#  4. secrets scan (forbidden files + obvious key blobs)
+# Install (per clone): git config core.hooksPath .githooks
+# Bypass with --no-verify is possible but means shipping unverified code.
+set -euo pipefail
+
+trigger=$(git diff --cached --name-only --diff-filter=ACMR -- '*.dart' 'pubspec.yaml' 'pubspec.lock')
+if [[ -z "$trigger" ]]; then
+  exit 0
+fi
+
+# --- 1. Format -----------------------------------------------------------
+staged_dart=$(git diff --cached --name-only --diff-filter=ACMR -- '*.dart')
+if [[ -n "$staged_dart" ]]; then
+  echo ">> pre-commit: dart format (staged files)..."
+  mapfile -t files <<< "$staged_dart"
+  if ! dart format --output=none --set-exit-if-changed "${files[@]}"; then
+    echo "!! dart format required. Run: dart format . && git add <files>"
+    exit 1
+  fi
+fi
+
+# --- 2. Analyze -----------------------------------------------------------
+echo ">> pre-commit: flutter analyze..."
+flutter analyze
+
+# --- 3. Tests -------------------------------------------------------------
+echo ">> pre-commit: flutter test..."
+flutter test
+
+# --- 4. Secrets ------------------------------------------------------------
+forbidden=$(git diff --cached --name-only --diff-filter=ACMR \
+  | grep -E '(^|/)(\.env([^/]*)?|google-services\.json|GoogleService-Info\.plist)$' || true)
+if [[ -n "$forbidden" ]]; then
+  echo "!! Refusing to commit forbidden files:"
+  echo "$forbidden"
+  exit 1
+fi
+leaked=$(git diff --cached --diff-filter=ACMR | grep '^+' \
+  | grep -E 'service_role|BEGIN (RSA |OPENSSH |EC |PRIVATE )|sk-[A-Za-z0-9]{20,}|SUPABASE_ANON_KEY=[^"$]' || true)
+if [[ -n "$leaked" ]]; then
+  echo "!! Possible secret in staged content — refusing commit:"
+  echo "$leaked"
+  exit 1
+fi
+
+echo ">> pre-commit: all gates passed."
