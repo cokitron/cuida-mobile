@@ -57,6 +57,20 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Cuida+ type families from the Figma design system (bundled TTFs —
+  # no google_fonts dependency). Variable fonts: weight axis maps to
+  # FontWeight automatically.
+  fonts:
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-Variable.ttf
+    - family: DMSans
+      fonts:
+        - asset: assets/fonts/DMSans-Variable.ttf
+    - family: RethinkSans
+      fonts:
+        - asset: assets/fonts/RethinkSans-Variable.ttf
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg
