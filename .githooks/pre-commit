@@ -13,6 +13,18 @@ if [[ -z "$trigger" ]]; then
   exit 0
 fi
 
+# --- 0. Spec-approval gate (human-in-the-loop) ----------------------------
+# Feature code (lib/features/**) may only land under a human-APPROVED SPEC.
+# The script fails open on internal errors so it can never wedge the repo.
+if [[ -f .kiro/tools/check-spec-approved.sh ]]; then
+  echo ">> pre-commit: spec-approval gate..."
+  if ! bash .kiro/tools/check-spec-approved.sh --staged; then
+    echo "!! Refusing commit: feature code changed without a human-approved SPEC."
+    echo "   Approve its docs/specs/*.spec.md (status: approved) or run the plan agent."
+    exit 1
+  fi
+fi
+
 # --- 1. Format -----------------------------------------------------------
 staged_dart=$(git diff --cached --name-only --diff-filter=ACMR -- '*.dart')
 if [[ -n "$staged_dart" ]]; then

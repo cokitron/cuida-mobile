@@ -66,11 +66,37 @@ Split large features into a sequence of small SPECs. For a new feature the natur
 order is: **entity/model → repository → provider → screen**, each its own
 RED→GREEN→gauntlet cycle.
 
+## Human QA gate — per-view sign-off (mandatory)
+
+The human is the QA of the acceptance stream. **Every view/screen built stops the
+pipeline: the human runs/opens it, checks it, and approves before any further view
+or phase is started.** Automated tests prove the SPEC; the human proves the look,
+feel, and real-device behavior. No view is "done" without a human QA approval.
+
+- Stop point: after GREEN+REFACTOR of a view's acceptance tests, before its gauntlet
+  run and before the next view.
+- What the human checks: rendered UI, semantics/screen-reader behavior, both locales,
+  real interaction against the live API where relevant.
+- Record the result per view in EVIDENCE: `QA: approved` (with date) or `QA: blocked`
+  with the reason. `QA: blocked` halts further views until resolved.
+- The SPEC's acceptance-mapping table gains a `QA` column filled during the cycle;
+  unapproved views are not "done" no matter how green the tests are.
+
+## Design-first rule (Figma vs SPEC)
+
+The Figma node is the source of truth for **look**; the SPEC is the source of truth
+for **behavior**. When they contradict, revise the SPEC **first** — dated
+`Design revision` note — then run RED. Never implement design silently, and never
+stray from the approved design without a revision. Full pattern:
+`09-figma-to-flutter.md`.
+
 ## Definition of Done (all must hold)
 
 - [ ] SPEC exists, is domain-language, de-leaked, and **human-approved** (or EVIDENCE
       records reduced confidence).
 - [ ] Each SPEC scenario has an acceptance test that was **RED first**.
+- [ ] **Every view** human-QA'd on device/emulator and approved (`QA: approved` in
+      EVIDENCE) before the next view or phase starts; `QA: blocked` halts the pipeline.
 - [ ] `flutter analyze` is clean (0 issues — Lesson L15) and `dart format` is a no-op.
 - [ ] The **risk-tier** gauntlet is green; blocked checks are disclosed.
 - [ ] **Accessibility gate** green (semantics + `meetsGuideline` matchers; screen-reader

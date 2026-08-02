@@ -61,6 +61,24 @@ Every screen test runs the guideline matchers (`textContrastGuideline`,
 asserts semantics labels + error `liveRegion`. A screen with no a11y assertions is not
 done.
 
+## Widget-test gotchas (learned on the Phase 2 welcome view)
+
+- **Any test pumping `CuidaApp` wraps it in `ProviderScope`** — the app is a
+  `ConsumerWidget`; a bare pump throws `ProviderNotFoundException`. Same for any
+  widget that watches a provider.
+- **Below-fold taps miss.** The default test surface is 800×600; on scrollable
+  screens the action is often off-screen and `tester.tap` hit-tests nothing (warning:
+  "tap location … was not hit"). `await tester.ensureVisible(finder)` (or
+  `scrollUntilVisible`) before tapping.
+- **Assert semantics labels via `find.bySemanticsLabel(...)`, never
+  `tester.getSemantics(find.byType(child))`.** Labels live on the `Semantics`
+  *ancestor* (e.g. the `Semantics(image: true, label:)` wrapping an `Image`); the
+  child's own node reads an empty label. The finder walks up to the real node.
+- **Missing/renamed ARB keys fail the test at compile** after `flutter gen-l10n` —
+  free dead-code detection. Keep es/en ARBs in sync; delete keys in pairs.
+- Design-aligned assertions use **Figma numbers** (sizes, heights, gaps) rather than
+  screenshots — e.g. primary CTA ≥ 60dp per the node, link ≥ 44dp per the a11y floor.
+
 ## Property-based (T3)
 
 For rules that must hold over many inputs (recurrence/day-matching, `HH:MM` parsing,
