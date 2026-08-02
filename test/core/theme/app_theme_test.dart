@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cuida_plus/app.dart';
 import 'package:cuida_plus/core/theme/tokens.dart';
 
 void main() {
+  Widget buildApp() => const ProviderScope(child: CuidaApp());
+
   testWidgets('CuidaApp renders the Cuida+ theme, not the demo purple', (
     tester,
   ) async {
-    await tester.pumpWidget(const CuidaApp());
+    await tester.pumpWidget(buildApp());
 
     // Rendered shell shows the wordmark.
     expect(find.text('Cuida+'), findsOneWidget);
@@ -31,7 +34,7 @@ void main() {
   testWidgets(
     'theme wire-up: body font is Rethink Sans, buttons are teal pills',
     (tester) async {
-      await tester.pumpWidget(const CuidaApp());
+      await tester.pumpWidget(buildApp());
 
       final ctx = tester.element(find.text('Cuida+'));
       final theme = Theme.of(ctx);
@@ -55,7 +58,7 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(const CuidaApp());
+    await tester.pumpWidget(buildApp());
     await expectLater(tester, meetsGuideline(textContrastGuideline));
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));

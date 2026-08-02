@@ -1,3 +1,13 @@
+---
+# --- machine-readable: parsed by the approval gate. Do not reformat these keys. ---
+status: approved
+approved_by: "human (verbal)"
+approved_on: "2026-07-31"
+risk_tier: T1
+feature_path: lib/core/theme
+phase: "1"
+---
+
 # SPEC: Phase 1 — Design tokens & theme foundation
 
 - **Risk tier:** T1 (pure/local presentation change, no data or auth path)

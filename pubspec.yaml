@@ -30,10 +30,16 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  flutter_riverpod: ^3.3.0
+  go_router: ^17.3.0
+  http: ^1.0.0
+  flutter_secure_storage: ^10.3.0
 
 dev_dependencies:
   flutter_test:
@@ -57,6 +63,9 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Generate l10n code from lib/l10n/*.arb via l10n.yaml (gen-l10n).
+  generate: true
+
   # Cuida+ type families from the Figma design system (bundled TTFs —
   # no google_fonts dependency). Variable fonts: weight axis maps to
   # FontWeight automatically.
@@ -72,9 +81,8 @@ flutter:
         - asset: assets/fonts/RethinkSans-Variable.ttf
 
   # To add assets to your application, add an assets section, like this:
-  # assets:
-  #   - images/a_dot_burr.jpeg
-  #   - images/a_dot_ham.jpeg
+  assets:
+    - assets/images/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
