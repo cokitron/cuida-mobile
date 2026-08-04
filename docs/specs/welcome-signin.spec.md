@@ -1,6 +1,6 @@
 ---
 # --- machine-readable: parsed by the approval gate. Do not reformat these keys. ---
-status: approved
+status: approved          # register amendment (c01-3) approved by human 2026-08-03
 approved_by: "human (verbal)"
 approved_on: "2026-08-01"
 risk_tier: T3                # auth + session persistence = T3 per steering (workflow.md)
@@ -22,10 +22,12 @@ don't sign in again next time; a wrong one fails with a single, safe message; no
 connection offers a friendly retry. Everything is legible, large, screen-reader
 operable, and available in Spanish first.
 
-> **Risk tier note (changed from the earlier T2 draft):** this handles credentials and
-> a persisted session, which our steering classifies as **T3**. That means the gauntlet
-> adds adversarial self-attack (expired/absent session, rapid double-submit, unmount
-> mid-request) and a security review of the diff (no credentials/secrets in logs).
+> **Risk tier note (changed from the earlier T2 draft):** this handles credentials,
+> a persisted session, and **registration with PII (name, phone) + explicit
+> consent** — our steering classifies that as **T3**. The gauntlet adds adversarial
+> self-attack (expired/absent session, rapid double-submit, unmount mid-request)
+> and a security review of the diff (no credentials/secrets/PII in logs; consent
+> captured explicitly per MHMDA/CPRA-minded standard 08).
 
 ## Behavior contract (standard Gherkin — this is what the human approves)
 
@@ -61,6 +63,46 @@ operable, and available in Spanish first.
 > - Plans header matches the role screen: **arrow-only back circle + centered
 >   "Cuida+" brand** (the "PLANES" eyebrow is gone). All plan CTAs lead to sign-in.
 > - All four screens share the 402×874 canvas (no code impact).
+>
+> **Design revision (2026-08-01):** sign-in view follows Figma `c01-2-login-default`
+> (and `c01-2-login-error` for the failure state): brand mark + "Iniciar sesión" +
+> "Cuida+ · Cuidadores autorizados", Correo / Contraseña fields with visible labels
+> and hints, "Mostrar"/"Ocultar" toggle (teal500), "¿Olvidaste tu contraseña?" →
+> help stub (recovery later), "Entrar" pill, "¿No tienes cuenta? Regístrate" →
+> register stub. **SPEC overrides design on the error banner:** the design shows
+> "La contraseña es incorrecta…", which reveals the wrong field — the SPEC's
+> uniform-failure rule (below) wins: the banner reads **"Correo o contraseña
+> incorrectos"** (no field disclosure, no account enumeration). "Entrar" uses the
+> 56dp senior floor (design 52). Backend is the `cuida-` REST API (human decision
+> 2026-08-01 — SPEC's "no Supabase" note stands): `POST /v1/auth/login`,
+> `/v1/auth/refresh` (rotating), `/v1/auth/logout`; tokens in secure storage only.
+>
+> **Design revision (2026-08-03, human):** registration view follows Figma
+> `c01-3-register`: "Crear cuenta" header, fields Nombre completo / Correo
+> electrónico / Contraseña ("Mostrar" toggle) / Teléfono (opcional), two required
+> consent checkboxes (Términos y Condiciones, Aviso de Privacidad), the 911
+> disclaimer ("Cuida+ no llama al 911 automáticamente…"), "Registrarme" pill,
+> "¿Ya tienes cuenta? Inicia sesión" link. The caretaker welcome frame `c01-1` is
+> **entirely optional (human, 2026-08-03) — not built**; registration is reached
+> from the sign-in form. **The numbered `focus-indicator` circles (1–8) in the
+> design are WCAG focus-order annotations, never rendered** — they map to
+> `FocusTraversalOrder` 1→8 (nombre, correo, contraseña, teléfono, T&C,
+> privacidad, Registrarme, link). "Registrarme" uses the 56dp senior floor
+> (design 52). Consent checkboxes are required to submit; phone is optional.
+> Registration endpoint assumed `POST /v1/auth/register` on the `cuida-` API —
+> verified against the real server in the gauntlet (or marked `blocked` with the
+> exact request recorded).
+>
+> **Design revision (2026-08-03, human — API contract):** the `cuida-` API
+> requires a third waiver (`legal_waivers`: emergency escalation + location
+> tracking, literal-true; verified in `apps/api/rest/routes/auth.ts`). The human
+> approved adding a **third required consent box**: "Acepto el uso de mi
+> ubicación y la activación de alertas de emergencia a mi círculo". Focus order
+> becomes **1–9** (nombre, correo, contraseña, teléfono, T&C, privacidad,
+> ubicación/emergencias, Registrarme, link). Consent gate = all three boxes;
+> duplicate/offline banners unchanged. Registration is caretaker-only this phase
+> (`role_type: 'caretaker'`, `caretaker_type: 'family'` until plans are wired —
+> human-approved 2026-08-03).
 
 ```gherkin
 Feature: Signing in to reach your care circle
@@ -154,12 +196,64 @@ Feature: Signing in to reach your care circle
     When any welcome or sign-in text is shown
     Then it reads correctly in both languages
     And Mexican Spanish is the default
+
+  Scenario: Registration starts from the sign-in form
+    Given the person is on the sign-in form
+    When they tap "¿No tienes cuenta? Regístrate"
+    Then a registration form appears with a place for full name, email, password, and phone
+    And every field shows a visible label and hint, not just faint placeholder text
+    And a "Registrarme" action and an "Inicia sesión" link are available
+
+  Scenario: Registration is gated by explicit consent
+    Given the registration form is showing
+    When the person has not ticked both consent boxes
+    Then submitting is refused and the person is told the terms and the privacy notice must be accepted
+    And ticking both boxes is required — neither can be skipped
+
+  Scenario: Required details are validated, phone is optional
+    Given the registration form is showing
+    When the person leaves name, email, or password empty, or the email is not an email
+    Then the form explains what is missing or wrong
+    And leaving the phone blank is always fine
+
+  Scenario: Successful registration signs the person in
+    Given every required detail is valid and both consent boxes are ticked
+    When they tap "Registrarme"
+    Then they arrive at home signed in, showing their name
+    And neither the password nor any secret is ever shown on screen
+
+  Scenario: A duplicate account fails safely
+    Given an account already exists for the email being registered
+    When the person submits the form
+    Then a safe message says an account already exists for that email
+    And no other information is disclosed
+
+  Scenario: No connection during registration offers a retry with fields kept
+    Given the app cannot reach the registration service
+    When the person submits the form
+    Then a friendly connection message appears in Spanish
+    And a retry action tries again with every field still filled in
+
+  Scenario: A screen-reader user can complete registration unaided
+    Given the person uses a screen reader
+    When they move through the registration form
+    Then every field and both consent boxes are announced with their purpose
+    And any error is announced aloud as soon as it appears
+    And the focus moves in the numbered order of the design (1–8), never jumping
+
+  Scenario: Registration copy exists in Spanish and English
+    Given the app supports Mexican Spanish and US English
+    When any registration text is shown
+    Then it reads correctly in both languages, es-MX default
 ```
 
 ## Accessibility acceptance (every UI scenario)
 
 - The two welcome paths and both sign-in fields carry spoken labels describing their
   purpose (e.g. "Entrar como cuidador", "Correo electrónico").
+- The registration form follows the design's numbered focus order (1–9) via
+  `FocusTraversalOrder`; the three consent checkboxes are announced as checkboxes
+  with their labels; the 911 disclaimer is a visible notice.
 - The invalid-credentials and no-connection messages are announced as a live region.
 - Targets ≥ 56dp (senior-scale), text contrast ≥ 7:1, operable at 200% font + high
   contrast.
@@ -174,14 +268,32 @@ Feature: Signing in to reach your care circle
 | The trust screen builds confidence | `trust_page_test.dart :: "shows brand, stats card, 911 notice, two actions"` | [x] | [x] 2026-08-01 |
 | Choosing a role comes before choosing a plan | `role_page_test.dart :: "caregiver card leads to plan selection" + "senior card skips plans and leads to the sign-in form"` | [x] | [x] 2026-08-01 |
 | Choosing a plan happens before signing up (caregiver path) | `plans_page_test.dart :: "shows arrow-back, brand, two plans, skip link"` | [x] | [x] 2026-08-01 |
-| The sign-in form shows what to type | `signin_page_test.dart :: "fields have visible labels + hints"` | [ ] | [ ] |
-| Correct details sign the person in | `signin_flow_test.dart :: "valid login reaches home, hides secret"` | [ ] | [ ] |
-| Being signed in is remembered | `signin_flow_test.dart :: "seeded session skips sign-in on relaunch"` | [ ] | [ ] |
-| Signing out returns to welcome | `signin_flow_test.dart :: "sign-out clears session, returns to welcome"` | [ ] | [ ] |
-| Wrong details fail with one safe message | `signin_flow_test.dart :: "invalid creds show uniform live-region error"` | [ ] | [ ] |
-| No connection offers a retry | `signin_flow_test.dart :: "unreachable service keeps fields, offers retry"` | [ ] | [ ] |
-| Screen-reader user completes sign-in | `signin_a11y_test.dart :: "guideline matchers + semantics + liveRegion"` | [ ] | [ ] |
-| Every word in es-MX + en-US | `signin_l10n_test.dart :: "es-MX default, both locales translated"` | [ ] | [ ] |
+| The sign-in form shows what to type | `signin_page_test.dart :: "fields have visible labels + hints"` | [x] | [ ] |
+| Correct details sign the person in | `signin_flow_test.dart :: "valid login reaches home, hides secret"` | [x] | [ ] |
+| Being signed in is remembered | `signin_flow_test.dart :: "seeded session skips sign-in on relaunch"` | [x] | [ ] |
+| Signing out returns to welcome | `signin_flow_test.dart :: "sign-out clears session, returns to welcome"` | [x] | [ ] |
+| Wrong details fail with one safe message | `signin_flow_test.dart :: "invalid creds show uniform live-region error"` | [x] | [ ] |
+| No connection offers a retry | `signin_flow_test.dart :: "unreachable service keeps fields, offers retry"` | [x] | [ ] |
+| Screen-reader user completes sign-in | `signin_a11y_test.dart :: "guideline matchers + semantics + liveRegion"` | [x] | [ ] |
+| Every word in es-MX + en-US | `signin_l10n_test.dart :: "es-MX default, both locales translated"` | [x] | [ ] |
+| Registration starts from the sign-in form | `register_page_test.dart :: "¿No tienes cuenta? Regístrate leads to the registration form"` | [x] | [ ] |
+| Registration is gated by explicit consent | `register_page_test.dart :: "submit refused until both boxes ticked"` | [x] | [ ] |
+| Required details validated, phone optional | `register_page_test.dart :: "empty/invalid fields explained, phone optional"` | [x] | [ ] |
+| Successful registration signs the person in | `register_flow_test.dart :: "valid registration reaches home signed in, no secret on screen"` | [x] | [ ] |
+| A duplicate account fails safely | `register_flow_test.dart :: "duplicate email shows safe already-exists message"` | [x] | [ ] |
+| No connection offers retry, fields kept | `register_flow_test.dart :: "unreachable service keeps fields, offers retry"` | [x] | [ ] |
+| Screen-reader user completes registration | `register_a11y_test.dart :: "guideline matchers + focus order 1–8 + liveRegion"` | [x] | [ ] |
+| Registration copy in es-MX + en-US | `register_l10n_test.dart :: "es-MX default, both locales translated"` | [x] | [ ] |
+
+> **API contract note (2026-08-03, verified against `cuida-` source):** the real
+> `POST /v1/auth/register` requires `display_name`, `role_type`, `caretaker_type`
+> (for caretakers) and `legal_waivers` (emergency escalation + data processing +
+> location tracking, all literal `true`). The app sends the first three
+> (caretaker-only registration, `family` tier until plans are wired) but **not**
+> `legal_waivers` — the app's two consent boxes (T&C, privacy) don't cover
+> location-tracking consent, which is a stop-and-ask (standard 08). Live
+> integration is `blocked` at 422 until the human decides (EVIDENCE). Password
+> min 8 enforced client-side to match the API (new key `registerPasswordTooShort`).
 
 **Human QA gate (mandatory per view):** the acceptance stream is the human's QA
 surface. Each rendered view **stops the pipeline** after GREEN+REFACTOR — the human
@@ -196,20 +308,27 @@ network, server).
 
 ## Explicitly out of scope
 
-Account registration; senior PIN and biometric unlock (a later phase); home screen
-content beyond confirming identity; circles, medications, schedules; Realtime; Supabase
-(this app does not use Supabase — it talks to the `cuida-` API).
+Senior PIN and biometric unlock (a later phase); home screen content beyond
+confirming identity; circles, medications, schedules; Realtime; Supabase (this app
+does not use Supabase — it talks to the `cuida-` API); the **content** of the
+Términos y Condiciones and Aviso de Privacidad pages (links lead to stubs this
+phase — the legal text itself needs human/legal sign-off before release, per
+stop-and-ask rules).
 
 ## Tools / dependencies to add (ponytail ladder)
 
 - `http: ^1` — plain REST client for the `cuida-` API; `dio` is overkill (rung 5).
 - `flutter_secure_storage: ^10.3` — stack-standard secure persistence of the session.
 - `go_router: ^17.3` — stack-standard routing + the auth redirect guard.
-- Nothing else.
+- Nothing else (registration reuses all of the above).
 
 ## Data & privacy notes
 
 - **No Supabase / no new tables** in this phase.
+- **Registration collects PII:** full name, email, optional phone + explicit consent
+  (T&C + Aviso de Privacidad, both required). PII never goes to logs or notification
+  previews. Assumed `POST /v1/auth/register` on the `cuida-` API (verified live in the
+  gauntlet or recorded `blocked`).
 - **Session handling = T3.** The sign-in exchanges email+password for a short-lived
   bearer token plus a rotating refresh token against the real dev API
   (`http://localhost:3000`). Tokens live only in secure storage — never in logs, never
