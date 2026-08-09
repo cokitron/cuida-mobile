@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA — Flujo de registro | Cuida+</title>
+<link rel="stylesheet" href="../assets/qa.css">
+</head>
+<body>
+<header class="site">
+  <h1>Cuida+ · QA gate</h1>
+  <p>Flujo: Registro de cuenta · 2026-08-09 · commit <code>99259c1</code></p>
+</header>
+<main>
+  <nav class="nav-links" aria-label="Navegación de reportes">
+    <a href="../index.html">← Panel principal</a>
+    <a href="signin-flow.html">Flujo de inicio de sesión ←</a>
+  </nav>
+
+  <h2>Flujo 2 — Registro de cuenta</h2>
+  <p>Escenarios: formulario, puerta de consentimientos, registro exitoso (201), persistencia de
+  sesión, cuenta duplicada (409) y cierre de sesión (200).</p>
+
+  <div class="step">
+    <h4>1. Formulario de registro</h4>
+    <p class="meta">Ruta <code>#/sign-up</code> · sin red</p>
+    <ul>
+      <li>Encabezado «Crear cuenta», campos etiquetados: <strong>Nombre completo</strong>,
+        <strong>Correo electrónico</strong>, <strong>Contraseña</strong> (con <strong>Mostrar</strong>),
+        <strong>Teléfono (opcional)</strong>.</li>
+      <li>3 casillas de consentimiento: Términos, Aviso de Privacidad y uso de ubicación + alertas.</li>
+      <li>Nota fija: <em>Cuida+ no llama al 911 automáticamente.</em></li>
+    </ul>
+    <figure class="shot"><img src="../assets/screenshots/register-01-form.png" alt="Formulario de registro con campos y consentimientos"><figcaption>register-01</figcaption></figure>
+  </div>
+
+  <div class="step">
+    <h4>2. Puerta de consentimientos</h4>
+    <p class="meta">Ruta <code>#/sign-up</code> · sin red (verificado: cero solicitudes salientes)</p>
+    <ul>
+      <li>Enviar sin aceptar los 3 consentimientos muestra error en <code>liveRegion</code> y
+        <strong>no navega</strong> ni llama a la API.</li>
+    </ul>
+    <figure class="shot"><img src="../assets/screenshots/register-02-consent-gate.png" alt="Error de consentimiento obligatorio, permanece en el formulario"><figcaption>register-02</figcaption></figure>
+  </div>
+
+  <div class="step">
+    <h4>3. Registro exitoso → 201</h4>
+    <p class="meta">Contrato: <code>POST /v1/auth/register → 201</code></p>
+    <ul>
+      <li>Con los 3 consentimientos aceptados, el envío crea la cuenta y redirige a <code>#/home</code>.</li>
+      <li>Saludo nominal («Hola, QA Prueba») y rol <strong>Cuidador</strong>.</li>
+    </ul>
+    <figure class="shot"><img src="../assets/screenshots/register-03-home.png" alt="Registro exitoso: home con saludo"><figcaption>register-03</figcaption></figure>
+  </div>
+
+  <div class="step">
+    <h4>4. Persistencia de sesión</h4>
+    <p class="meta">Recarga completa de página (hard reload)</p>
+    <ul>
+      <li>Tras recargar, la sesión se restaura desde almacenamiento seguro: sigue en <code>#/home</code>
+        sin volver a autenticar.</li>
+    </ul>
+    <figure class="shot"><img src="../assets/screenshots/register-04-session-persist.png" alt="Sesión restaurada tras recarga completa"><figcaption>register-04</figcaption></figure>
+  </div>
+
+  <div class="step">
+    <h4>5. Cuenta duplicada → 409</h4>
+    <p class="meta">Contrato: <code>POST /v1/auth/register → 409</code></p>
+    <ul>
+      <li>Reintentar con el mismo correo muestra mensaje seguro:
+        <em>«Ya existe una cuenta con este correo. Inicia sesión en su lugar.»</em></li>
+      <li>Permanece en <code>#/sign-up</code>, sin navegación, sin fuga de datos.</li>
+    </ul>
+    <figure class="shot"><img src="../assets/screenshots/register-05-duplicate.png" alt="Correo duplicado: mensaje seguro, permanece en el formulario"><figcaption>register-05</figcaption></figure>
+  </div>
+
+  <div class="step">
+    <h4>6. Cierre de sesión → 200</h4>
+    <p class="meta">Contrato: <code>POST /v1/auth/logout → 200</code></p>
+    <ul>
+      <li>El botón <strong>Cerrar sesión</strong> revoca la sesión y regresa a <code>#/welcome</code>.</li>
+    </ul>
+  </div>
+
+  <h3>Contratos de red verificados (pestaña Network)</h3>
+  <table>
+    <caption class="sr-only">Solicitudes de red del flujo de registro</caption>
+    <thead><tr><th>#</th><th>Endpoint</th><th>Estado</th><th>Escenario</th></tr></thead>
+    <tbody>
+      <tr><td>811</td><td><code>POST /v1/auth/register</code></td><td><span class="badge pass">201</span></td><td>Registro inicial</td></tr>
+      <tr><td>1606</td><td><code>POST /v1/auth/logout</code></td><td><span class="badge pass">200</span></td><td>Cierre de sesión</td></tr>
+      <tr><td>1610</td><td><code>POST /v1/auth/register</code></td><td><span class="badge pass">201</span></td><td>Segundo registro (tienda reiniciada)</td></tr>
+      <tr><td>1612</td><td><code>POST /v1/auth/logout</code></td><td><span class="badge pass">200</span></td><td>Cierre de sesión</td></tr>
+      <tr><td>1616</td><td><code>POST /v1/auth/register</code></td><td><span class="badge pass">409</span></td><td>Correo duplicado</td></tr>
+    </tbody>
+  </table>
+  <p>Verificación independiente por <code>curl</code>: el mismo correo duplicado responde
+  <code>HTTP 409</code> con <code>type: email-already-registered</code> y código <code>DUPLICATE_EMAIL</code>.</p>
+
+  <h3>Veredicto del flujo</h3>
+  <p class="verdict-row"><span class="badge pass">PASS</span> 6/6 escenarios verificados, accesibilidad gate verde.</p>
+</main>
+<footer class="site">
+  Cuida+ QA gate · es-MX · generado con evidencia capturada en vivo (chrome-devtools MCP) · 2026-08-09
+</footer>
+</body>
+</html>

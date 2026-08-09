@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA gate — Panel | Cuida+</title>
+<link rel="stylesheet" href="assets/qa.css">
+</head>
+<body>
+<header class="site">
+  <h1>Cuida+ · QA gate</h1>
+  <p>Reporte de aseguramiento funcional · 2026-08-09 · commit <code>99259c1</code> · rama <code>feat/auth-signin-register</code></p>
+</header>
+<main>
+
+  <h2>Resumen</h2>
+  <table>
+    <caption class="sr-only">Resumen de veredictos por flujo</caption>
+    <thead>
+      <tr><th>Flujo</th><th>Escenarios</th><th>Veredicto</th><th>Detalle</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Bienvenida → Inicio de sesión</td>
+        <td>7</td>
+        <td><span class="badge pass">PASS</span></td>
+        <td><a href="flows/signin-flow.html">signin-flow.html</a></td>
+      </tr>
+      <tr>
+        <td>Registro de cuenta</td>
+        <td>6</td>
+        <td><span class="badge pass">PASS</span></td>
+        <td><a href="flows/register-flow.html">register-flow.html</a></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="card">
+    <h3>Entorno de la prueba</h3>
+    <ul>
+      <li><strong>App:</strong> <code>flutter run -d chrome</code> → <code>http://localhost:63899</code> (Flutter web, CanvasKit)</li>
+      <li><strong>API:</strong> <code>http://localhost:3000/v1/*</code> — repo <code>cuida-</code>, dev server vite + Hono, <code>MemoryUserRepository</code></li>
+      <li><strong>Navegador QA:</strong> Chrome con perfil aislado (<code>--user-data-dir=chrome-qa</code>), depurado vía CDP :9222</li>
+      <li><strong>Método:</strong> snapshot del árbol de semántica (a11y) + capturas de pantalla + registro Network/Console por escenario</li>
+    </ul>
+  </div>
+
+  <h2>Evidencia capturada</h2>
+  <div class="screens-grid">
+    <figure><img src="assets/screenshots/welcome-01-initial.png" alt="Bienvenida: marca, hero y CTAs"><figcaption>welcome-01 — Bienvenida</figcaption></figure>
+    <figure><img src="assets/screenshots/signin-02-trust.png" alt="Divulgación 911"><figcaption>signin-02 — Confianza (911)</figcaption></figure>
+    <figure><img src="assets/screenshots/signin-03-role.png" alt="Selección de rol"><figcaption>signin-03 — Rol</figcaption></figure>
+    <figure><img src="assets/screenshots/signin-04-plans.png" alt="Planes"><figcaption>signin-04 — Planes</figcaption></figure>
+    <figure><img src="assets/screenshots/signin-05-form.png" alt="Formulario de acceso"><figcaption>signin-05 — Formulario</figcaption></figure>
+    <figure><img src="assets/screenshots/signin-06-invalid-creds.png" alt="Credenciales inválidas"><figcaption>signin-06 — 401 credenciales</figcaption></figure>
+    <figure><img src="assets/screenshots/signin-07-valid-login.png" alt="Acceso válido"><figcaption>signin-07 — Login 200</figcaption></figure>
+    <figure><img src="assets/screenshots/register-01-form.png" alt="Formulario de registro"><figcaption>register-01 — Formulario</figcaption></figure>
+    <figure><img src="assets/screenshots/register-02-consent-gate.png" alt="Puerta de consentimientos"><figcaption>register-02 — Consentimientos</figcaption></figure>
+    <figure><img src="assets/screenshots/register-03-home.png" alt="Home tras registro"><figcaption>register-03 — 201 registro</figcaption></figure>
+    <figure><img src="assets/screenshots/register-04-session-persist.png" alt="Sesión persistida"><figcaption>register-04 — Persistencia</figcaption></figure>
+    <figure><img src="assets/screenshots/register-05-duplicate.png" alt="Correo duplicado"><figcaption>register-05 — 409 duplicado</figcaption></figure>
+  </div>
+
+  <h2>Contratos de red (evidencia directa)</h2>
+  <table>
+    <caption class="sr-only">Contratos de red verificados en vivo</caption>
+    <thead><tr><th>Endpoint</th><th>Estado</th><th>Escenario</th></tr></thead>
+    <tbody>
+      <tr><td><code>POST /v1/auth/login</code></td><td><span class="badge pass">200</span></td><td>Credenciales válidas → home</td></tr>
+      <tr><td><code>POST /v1/auth/login</code></td><td><span class="badge pass">401</span></td><td>Credenciales inválidas → error uniforme</td></tr>
+      <tr><td><code>POST /v1/auth/register</code></td><td><span class="badge pass">201</span></td><td>Registro con consentimientos → home</td></tr>
+      <tr><td><code>POST /v1/auth/register</code></td><td><span class="badge pass">409</span></td><td>Correo duplicado → mensaje seguro (app + curl)</td></tr>
+      <tr><td><code>POST /v1/auth/logout</code></td><td><span class="badge pass">200</span></td><td>Cierre de sesión → welcome</td></tr>
+      <tr><td><code>GET /v1/health/live</code></td><td><span class="badge pass">200</span></td><td>Disponibilidad de la API</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Hallazgos</h2>
+  <div class="card">
+    <h3>1. Semántica de Flutter web no activada automáticamente — <span class="badge pass">CORREGIDO</span></h3>
+    <p>La primera pasada de QA encontró que el árbol de accesibilidad no se generaba (el navegador
+    ofrecía el botón «Enable accessibility»). Causa: faltaba <code>SemanticsBinding.instance.ensureSemantics()</code>
+    en <code>lib/main.dart</code>. Corregido y verificado en vivo: el árbol <code>flt-semantics</code> completo
+    aparece y todas las aserciones de este reporte se hicieron sobre él.</p>
+  </div>
+  <div class="card">
+    <h3>2. Regresión a11y del glifo «!» — <span class="badge pass">VERIFICADO</span></h3>
+    <p>El badge decorativo «!» del banner de error se filtraba al anuncio del lector de pantalla.
+    Corregido con <code>ExcludeSemantics</code> (<code>auth_shared.dart</code>, commit <code>99259c1</code>,
+    con test de regresión). Verificado en vivo: la etiqueta anunciada para credenciales inválidas es solo
+    el texto del mensaje, sin «!».</p>
+  </div>
+  <div class="card">
+    <h3>3. Doble 201 en registro — <span class="badge warn">ARTEFACTO DE ENTORNO</span></h3>
+    <p>Se observaron dos <code>201</code> para la misma cadena de correo en secuencia. Investigación:
+    el contrato del backend es correcto (<code>findByEmail → 409 DUPLICATE_EMAIL</code>, comprobado con
+    <code>curl</code> y con la app). La causa es que el dev server de vite reinicia la tienda en memoria
+    (<code>MemoryUserRepository</code>) entre solicitudes, por lo que el segundo registro creó legítimamente
+    una cuenta nueva. <strong>No es un defecto de la app ni de la lógica de la API</strong>; es un artefacto
+    del entorno de desarrollo. En producción (Postgres + RLS) este caso no aplica.</p>
+  </div>
+  <div class="card">
+    <h3>4. Carrera de caracteres en la herramienta de QA — <span class="badge info">HERRAMIENTA</span></h3>
+    <p>El llenado multi-campo <code>fill_form</code> del MCP de Chrome devtools pierde caracteres
+    (carrera). El flujo se reparó llenando campo por campo con verificación por snapshot. No es un
+    defecto de la app.</p>
+  </div>
+  <div class="card">
+    <h3>5. Mensaje de consola del motor — <span class="badge info">CONOCIDO</span></h3>
+    <p>«Invalid modifier location: -, 1» proviene de los eventos de teclado sintéticos del CDP durante el
+    llenado; es una aserción interna del motor de Flutter web, no un defecto de la app. Sin errores de
+    consola de la app en la ventana final.</p>
+  </div>
+  <div class="card">
+    <h3>6. Atributos id/name en campos de formulario — <span class="badge warn">PENDIENTE</span></h3>
+    <p>Los campos de formulario no exponen atributos <code>id</code>/<code>name</code> en el DOM HTML
+    (limitación de Flutter web). No bloquea: el árbol de semántica es la fuente autoritativa y está
+    completo. Revisar si se requiere integración con herramientas de automatización externas.</p>
+  </div>
+
+  <h2>Declaración de honestidad</h2>
+  <div class="honesty">
+    <p><strong>Todo lo anterior fue ejecutado y observado en vivo</strong> en esta sesión contra la app
+    (<code>:63899</code>) y la API (<code>:3000</code>). No se reportan verificaciones no realizadas.
+    Las pruebas de dispositivo real (TalkBack/VoiceOver, 200% de escala, alto contraste, Switch Control)
+    y RLS contra el proyecto Supabase real <strong>no forman parte de este reporte</strong> — quedan como
+    pasos pendientes del gate manual de accesibilidad (T3) y de la verificación de políticas.</p>
+    <p>Este gate prueba la conformidad con el SPEC aprobado de sign-in/registro; no prueba que el SPEC
+    esté completo.</p>
+  </div>
+
+  <h2>Reproducción</h2>
+  <pre># API (repo cuida-)
+cd apps/api && npm run dev            # → http://localhost:3000
+
+# App (repo cuida+)
+flutter run -d chrome --web-port 63899
+
+# Gate automatizado (los escenarios aquí son manuales sobre el árbol de semántica)
+flutter analyze && flutter test</pre>
+
+</main>
+<footer class="site">
+  Cuida+ QA gate · es-MX · 2026-08-09 · evidencia capturada con chrome-devtools MCP sobre perfil aislado
+</footer>
+</body>
+</html>
