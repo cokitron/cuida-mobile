@@ -6,10 +6,11 @@
   amendment pending final stamp; RED proceeded per the human's "continue").
 - **Risk tier:** T3 (credentials, PII, sessions — spec-wide).
 - **Commit / branch:** `feat/auth-signin-register` (auth flow `5309f0c`; live-smoke
-  verification 2026-08-09 on top).
+  verification 2026-08-09 on top; a11y banner-icon fix 2026-08-09 on top).
 - **Rerun everything:** `flutter analyze && dart format --set-exit-if-changed . && flutter test`
 - **Date of run:** 2026-08-03 (unit/widget/analyze) · **2026-08-09 live API smoke**
-  (real execution — backend up at `localhost:3000`)
+  (real execution — backend up at `localhost:3000`) · **2026-08-09 a11y fix run**
+  (79/79, analyze 0, format clean)
 
 ## Scenario coverage (acceptance stream)
 
@@ -39,13 +40,13 @@ run's file history); RED state not re-run here. Register RED is proven this run.
 
 | # | Check | Result | Numbers |
 |---|-------|--------|---------|
-| 1 | Full suite | pass | 78 passed, 0 failed, 0 skipped (final run 2026-08-03, after waivers wiring) |
+| 1 | Full suite | pass | 79 passed, 0 failed, 0 skipped (final run 2026-08-09, after a11y icon fix) |
 | 2 | Analyze | pass | `flutter analyze`, 0 issues |
 | 3 | Format | pass | `dart format --set-exit-if-changed .`, 0 files changed |
 | 4 | Complexity/size | pass | new files ≤ ~360 lines; `auth_shared.dart` extraction removed duplicate banner/brand/decoration code from sign-in (3 private widgets + 1 helper → 1 shared file); no method over 30 lines |
-| 5 | Accessibility | pass | `meetsGuideline(textContrast / androidTapTarget / iOSTapTarget / labeledTapTarget)` on register form (register_a11y_test); sign-in a11y suite green; focus order 1–8 asserted as `NumericFocusOrder` sequence; errors live-region (consent, duplicate, invalid, offline); both consent boxes announced as checkboxes; 200% text-scale no-clip asserted on register |
+| 5 | Accessibility | pass | `meetsGuideline(textContrast / androidTapTarget / iOSTapTarget / labeledTapTarget)` on register form (register_a11y_test); sign-in a11y suite green; focus order 1–8 asserted as `NumericFocusOrder` sequence; errors live-region (consent, duplicate, invalid, offline); both consent boxes announced as checkboxes; 200% text-scale no-clip asserted on register; **QA finding fixed 2026-08-09:** error-banner "!" badge wrapped in `ExcludeSemantics` — announced label now starts with the message text, not a stray glyph (regression test signin_a11y_test :: "error banner keeps its icon out of the announcement", RED → GREEN) |
 | 6 | Property-based | n/a | no recurrence/money logic |
-| 7 | Real execution | pass (API) · blocked (human QA) | **live auth smoke 6/6** against the running backend (2026-08-09, `flutter test -d flutter-tester integration_test/live_auth_smoke_test.dart`): register 201 → duplicate 409 → login 200 → wrong-password 401 (uniform) → refresh rotation (old-token replay rejected) → logout revocation. Human device QA of both views still open (below). |
+| 7 | Real execution | pass | **live auth smoke 6/6** against the running backend (2026-08-09, `flutter test -d flutter-tester integration_test/live_auth_smoke_test.dart`): register 201 → duplicate 409 → login 200 → wrong-password 401 (uniform) → refresh rotation (old-token replay rejected) → logout revocation. **Human QA on web** (2026-08-09, Chrome DevTools, live backend): all SPEC scenarios behaviorally verified — welcome, trust (911 disclosure), role, plans, sign-in, register (consent gate, duplicate 409, live 201), session persistence across reload, sign-out; console 0 errors; network vs `localhost:3000` confirmed |
 | 8 | Supply chain & secrets | pass | **0 new dependencies** (reused `http`, `flutter_secure_storage`, `go_router`); no secrets staged; password/tokens never logged or on screen (asserted in flow tests) |
 | 9 | Mutation | n/a for tier | — |
 
@@ -76,6 +77,10 @@ run's file history); RED state not re-run here. Register RED is proven this run.
   pre-scroll frame's stale rect missed the consent tile (6px stale layout);
   fixed by `pumpAndSettle` between `ensureVisible` and `tap`; isolated + verified
   3/3 stable. App code unaffected (user taps land after a real frame).
+- Found & fixed: **error-banner "!" leaked into screen-reader speech** (QA
+  2026-08-09, browser announced "!" before the error copy) — `ExcludeSemantics`
+  on the decorative badge; regression test RED→GREEN; both auth forms share the
+  widget so both are covered by one fix.
 - Found & disclosed (not fixed — policy): live API contract requires
   `legal_waivers` (location/emergency consent) the app doesn't collect → human
   decision pending (below).
@@ -96,9 +101,9 @@ run's file history); RED state not re-run here. Register RED is proven this run.
 - **Live API round-trip: `verified`** (2026-08-09) — the actual 201/409/200/401
   and rotation/revocation behavior proven against the running backend through
   the app's own datasource + repository (`integration_test/live_auth_smoke_test.dart`,
-  6/6). **What remains unproven:** the full UI → live backend journey on a
-  device (human QA below) and secure-storage platform channels on a real device
-  (unit-mocked).
+  6/6). **What remains unproven:** secure-storage platform channels on a real
+  device (unit-mocked) — the rest of the journey (UI → live backend) passed
+  human QA on web (below).
 - **Human QA (per-view gate): `blocked`** — sign-in AND register views not yet
   run/approved by the human on device. Automated gates green; QA column open.
 - Sign-in RED-first: prior session, not re-run (footnote above).
@@ -113,12 +118,16 @@ run's file history); RED state not re-run here. Register RED is proven this run.
 
 ## QA column (human gate)
 
-- sign-in: pending · register: pending — halts next phase until approved.
+- **sign-in: `QA: approved` · register: `QA: approved`** — 2026-08-09, human-led
+  pass on web (Chrome DevTools) against the live backend: every SPEC scenario
+  behaved as specified; the single a11y finding ("!" announcement) fixed and
+  regression-tested same day. Gate cleared — next phase (circles) may start.
 
 ## Honesty statement
 
-- Everything asserted above ran this session (78/78, analyze, format, a11y
-  matchers, adversarial tests) except sign-in RED-first (prior session, marked).
+- Everything asserted above ran this session (79/79, analyze, format, a11y
+  matchers, adversarial tests, live smoke, human QA) except sign-in RED-first
+  (prior session, marked).
 - The gauntlet proves conformance to the SPEC, not that the SPEC is complete:
   the API-contract discovery (waivers, caretaker_type) is exactly such an
   incompleteness — disclosed, not papered over.

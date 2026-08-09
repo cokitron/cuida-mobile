@@ -60,21 +60,25 @@ class AuthErrorBanner extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 24,
-              height: 24,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: AppColors.critical,
-                shape: BoxShape.circle,
-              ),
-              child: const Text(
-                '!',
-                style: TextStyle(
-                  fontFamily: 'DMSans',
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textInverse,
+            // Decorative warning badge — the message text carries meaning, so
+            // the "!" must never leak into screen-reader speech (WCAG 4.1.3).
+            ExcludeSemantics(
+              child: Container(
+                width: 24,
+                height: 24,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.critical,
+                  shape: BoxShape.circle,
+                ),
+                child: const Text(
+                  '!',
+                  style: TextStyle(
+                    fontFamily: 'DMSans',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textInverse,
+                  ),
                 ),
               ),
             ),

@@ -1,6 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
-import 'signin_page_test.dart' show pumpApp, openSignIn;
+import 'package:cuida_plus/core/utils/result.dart';
+
+import 'signin_page_test.dart' show fillCredentials, pumpApp, openSignIn;
 
 /// WCAG 2.2 AA gate for the sign-in view (SPEC scenario "A screen-reader
 /// user can complete sign-in unaided"): guideline matchers + field labels +
@@ -56,5 +60,40 @@ void main() {
     expect(find.bySemanticsLabel('Entrar'), findsOneWidget);
     expect(find.text('Iniciar sesión'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('error banner keeps its icon out of the announcement', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final (repo, _) = await pumpApp(tester);
+    await openSignIn(tester);
+
+    when(
+      () => repo.signIn(
+        email: any(named: 'email'),
+        password: any(named: 'password'),
+      ),
+    ).thenAnswer((_) async => const Err(InvalidCredentialsFailure()));
+
+    await fillCredentials(tester);
+    await tester.tap(find.bySemanticsLabel('Entrar'));
+    await tester.pumpAndSettle();
+
+    // The live-region node carries the merged label.
+    final banner = find.byWidgetPredicate(
+      (w) => w is Semantics && w.properties.liveRegion == true,
+    );
+    expect(banner, findsOneWidget);
+    final node = tester.getSemantics(banner);
+    expect(node.label, contains('incorrectos'));
+    // WCAG 4.1.3: the decorative "!" badge is ExcludeSemantics — speech starts
+    // with the message, not a stray punctuation glyph (QA finding 2026-08-09).
+    expect(
+      node.label,
+      isNot(contains('!')),
+      reason: 'the banner icon must not leak into screen-reader speech',
+    );
+    handle.dispose();
   });
 }
