@@ -5,10 +5,11 @@
   transcribed in the SPEC, status field: the file header still says `draft` —
   amendment pending final stamp; RED proceeded per the human's "continue").
 - **Risk tier:** T3 (credentials, PII, sessions — spec-wide).
-- **Commit / branch:** uncommitted (feature branch WIP; pre-commit hook + human
-  commit pending).
+- **Commit / branch:** `feat/auth-signin-register` (auth flow `5309f0c`; live-smoke
+  verification 2026-08-09 on top).
 - **Rerun everything:** `flutter analyze && dart format --set-exit-if-changed . && flutter test`
-- **Date of run:** 2026-08-03
+- **Date of run:** 2026-08-03 (unit/widget/analyze) · **2026-08-09 live API smoke**
+  (real execution — backend up at `localhost:3000`)
 
 ## Scenario coverage (acceptance stream)
 
@@ -44,7 +45,7 @@ run's file history); RED state not re-run here. Register RED is proven this run.
 | 4 | Complexity/size | pass | new files ≤ ~360 lines; `auth_shared.dart` extraction removed duplicate banner/brand/decoration code from sign-in (3 private widgets + 1 helper → 1 shared file); no method over 30 lines |
 | 5 | Accessibility | pass | `meetsGuideline(textContrast / androidTapTarget / iOSTapTarget / labeledTapTarget)` on register form (register_a11y_test); sign-in a11y suite green; focus order 1–8 asserted as `NumericFocusOrder` sequence; errors live-region (consent, duplicate, invalid, offline); both consent boxes announced as checkboxes; 200% text-scale no-clip asserted on register |
 | 6 | Property-based | n/a | no recurrence/money logic |
-| 7 | Real execution | blocked | register view not human-run yet (QA pending); **live API register call blocked at 422** — see contract note |
+| 7 | Real execution | pass (API) · blocked (human QA) | **live auth smoke 6/6** against the running backend (2026-08-09, `flutter test -d flutter-tester integration_test/live_auth_smoke_test.dart`): register 201 → duplicate 409 → login 200 → wrong-password 401 (uniform) → refresh rotation (old-token replay rejected) → logout revocation. Human device QA of both views still open (below). |
 | 8 | Supply chain & secrets | pass | **0 new dependencies** (reused `http`, `flutter_secure_storage`, `go_router`); no secrets staged; password/tokens never logged or on screen (asserted in flow tests) |
 | 9 | Mutation | n/a for tier | — |
 
@@ -86,18 +87,18 @@ run's file history); RED state not re-run here. Register RED is proven this run.
 | POST /auth/register exists, returns `{user, ...tokens}` 201 | ✓ |
 | 409 email-already-registered → mapped `DuplicateEmailFailure` | ✓ |
 | Token shape matches `_parseSession` (access_token, refresh_token, session_id, expires_in) | ✓ |
-| Requires `display_name`, `role_type`, `caretaker_type` (caretakers), `legal_waivers` (3 literal-true) | ✓ — app sends the first three; **waivers blocked** |
+| Requires `display_name`, `role_type`, `caretaker_type` (caretakers), `legal_waivers` (3 literal-true) | ✓ — app sends all three; **live 201 proved the exact shape** (smoke, 2026-08-09) |
 | Password min 8 (zod `min(8)`) | ✓ — client validator added (key `registerPasswordTooShort`) |
 | timezone/language default (America/Mexico_City, es-MX) | ✓ — omitted from body, server defaults match app |
 
 ## Blocked / unverified
 
-- **Live register call: `blocked`** — legal_waivers were the stop: human
-  approved the third consent box 2026-08-03; **resolved** (box + waivers wired,
-  see below). Remaining block: no running backend in this session — the actual
-  201/422 round-trip still unverified; contract verified statically against the
-  `cuida-` source only. A live smoke (register → confirm 201 → duplicate 409)
-  is part of the pending device QA.
+- **Live API round-trip: `verified`** (2026-08-09) — the actual 201/409/200/401
+  and rotation/revocation behavior proven against the running backend through
+  the app's own datasource + repository (`integration_test/live_auth_smoke_test.dart`,
+  6/6). **What remains unproven:** the full UI → live backend journey on a
+  device (human QA below) and secure-storage platform channels on a real device
+  (unit-mocked).
 - **Human QA (per-view gate): `blocked`** — sign-in AND register views not yet
   run/approved by the human on device. Automated gates green; QA column open.
 - Sign-in RED-first: prior session, not re-run (footnote above).
