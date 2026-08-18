@@ -1,6 +1,6 @@
 # Standards Quick Reference
 
-Compressed essentials. Full detail in `.kiro/skills/gauntlet/references/standards/`.
+Compressed essentials. Full detail in `.kiro/skills/flutter-standards/SKILL.md`.
 
 ## Architecture (01)
 

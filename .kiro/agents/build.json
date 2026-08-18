@@ -33,15 +33,25 @@
         "del /s.*"
       ],
       "autoAllowReadonly": true
+    },
+    "crew": {
+      "availableAgents": ["spec-guardian", "gauntlet-runner", "security-auditor", "stack-reviewer"],
+      "trustedAgents": ["spec-guardian", "gauntlet-runner", "security-auditor", "stack-reviewer"]
     }
   },
-  "subagents": ["spec-guardian"],
   "resources": [
     "file://AGENTS.md",
     "file://.kiro/steering/**/*.md",
     "skill://.kiro/skills/**/SKILL.md"
   ],
   "hooks": {
+    "preToolUse": [
+      {
+        "matcher": "write",
+        "command": "bash .kiro/tools/pretooluse-spec-gate.sh",
+        "timeout_ms": 15000
+      }
+    ],
     "agentSpawn": [
       {
         "command": "flutter --version --machine",

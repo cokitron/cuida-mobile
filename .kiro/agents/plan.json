@@ -12,9 +12,12 @@
     "write": {
       "allowedPaths": ["docs/specs/**"],
       "denyByDefault": true
+    },
+    "crew": {
+      "availableAgents": ["spec-guardian"],
+      "trustedAgents": ["spec-guardian"]
     }
   },
-  "subagents": ["spec-guardian"],
   "resources": [
     "file://AGENTS.md",
     "file://.kiro/steering/**/*.md",
